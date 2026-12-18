@@ -1,0 +1,27 @@
+{
+  "rules": [
+    {
+      "id": "AW-100",
+      "title": "Network tool reached a domain outside the allowlist",
+      "description": "Opt-in strict egress. Edit the list to the domains your agent really needs. Load with --rules rules/strict-egress.json",
+      "stage": "call",
+      "action": "block",
+      "level": "high",
+      "tools": ["*fetch*", "*http*", "*url*", "*browse*", "*request*", "*web*"],
+      "match": {
+        "domains_not_in": ["github.com", "githubusercontent.com", "pypi.org", "docs.python.org", "localhost", "127.0.0.1"]
+      }
+    },
+    {
+      "id": "AW-101",
+      "title": "Agent wrote outside the project folder",
+      "stage": "call",
+      "action": "alert",
+      "level": "medium",
+      "tools": ["*write*", "*edit*", "*create*", "*delete*", "*move*"],
+      "match": {
+        "regex": ["\\.\\.[\\\\/]", "^[\"']?(/etc|/usr|/bin|C:\\\\Windows)"]
+      }
+    }
+  ]
+}

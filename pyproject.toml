@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agentwall"
+version = "0.1.0"
+description = "A security firewall between AI agents and their MCP tools."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "S4udiHa4k3r" }]
+keywords = ["mcp", "ai-agents", "security", "prompt-injection", "llm-security"]
+
+[project.urls]
+Homepage = "https://github.com/S4udiHa4k3r/AgentWall"
+
+[project.scripts]
+agentwall = "agentwall.cli:main"
+
+[tool.setuptools]
+packages = ["agentwall"]
+
+[tool.setuptools.package-data]
+agentwall = ["default_rules.json"]

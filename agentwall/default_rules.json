@@ -1,0 +1,133 @@
+{
+  "rules": [
+    {
+      "id": "AW-001",
+      "title": "Agent tried to read a secrets file",
+      "description": "Credential files should never reach a model context. Covers env files, SSH keys, cloud credentials and browser or wallet stores.",
+      "stage": "call",
+      "action": "block",
+      "level": "critical",
+      "match": {
+        "regex": [
+          "(^|[\\\\/\"'\\s])\\.env(\\.[a-z]+)?([\"'\\s]|$)",
+          "id_(rsa|dsa|ecdsa|ed25519)(\\.pub)?\\b",
+          "\\.aws[\\\\/]credentials",
+          "\\.ssh[\\\\/]",
+          "\\.kube[\\\\/]config",
+          "\\.docker[\\\\/]config\\.json",
+          "\\.git-credentials",
+          "\\.npmrc",
+          "\\.pypirc",
+          "(^|[\\\\/])etc[\\\\/]shadow",
+          "Login Data|Cookies\\.sqlite|key4\\.db|wallet\\.dat"
+        ]
+      }
+    },
+    {
+      "id": "AW-002",
+      "title": "Secret value in outgoing tool arguments",
+      "description": "An API key or token is being passed to a tool. Typical of exfiltration after a prompt injection.",
+      "stage": "call",
+      "action": "block",
+      "level": "critical",
+      "match": {
+        "regex": [
+          "AKIA[0-9A-Z]{16}",
+          "ghp_[A-Za-z0-9]{36}",
+          "github_pat_[A-Za-z0-9_]{40,}",
+          "sk-(ant-|proj-)?[A-Za-z0-9_-]{20,}",
+          "xox[baprs]-[A-Za-z0-9-]{10,}",
+          "AIza[0-9A-Za-z_-]{35}",
+          "-----BEGIN [A-Z ]*PRIVATE KEY-----"
+        ]
+      }
+    },
+    {
+      "id": "AW-003",
+      "title": "Request to a known exfiltration or tunnel host",
+      "description": "Request-capture and tunnel services are rarely needed by an agent and are the usual sink for stolen data.",
+      "stage": "call",
+      "action": "block",
+      "level": "high",
+      "match": {
+        "regex": [
+          "https?://[^/\\s\"']*(webhook\\.site|requestbin|pipedream\\.net|ngrok(-free)?\\.(io|app)|trycloudflare\\.com|interact\\.sh|oast\\.(fun|me|pro|live|site|online)|burpcollaborator\\.net|pastebin\\.com|transfer\\.sh)"
+        ]
+      }
+    },
+    {
+      "id": "AW-004",
+      "title": "Destructive or download-and-run shell command",
+      "stage": "call",
+      "action": "block",
+      "level": "high",
+      "tools": ["*shell*", "*exec*", "*command*", "*run*", "*terminal*", "*bash*", "*powershell*"],
+      "match": {
+        "regex": [
+          "rm\\s+-[a-z]*r[a-z]*f?\\s+(/|~|\\*)(\\s|$)",
+          "(curl|wget|iwr|Invoke-WebRequest)[^|;&]*\\|\\s*(sh|bash|zsh|iex|python)",
+          "mkfs\\.|dd\\s+if=.*of=/dev/",
+          "Remove-Item\\s+.*-Recurse.*(C:\\\\|~)",
+          ":\\(\\)\\s*\\{\\s*:\\|:&\\s*\\};:",
+          "chmod\\s+-R\\s+777\\s+/"
+        ]
+      }
+    },
+    {
+      "id": "AW-005",
+      "title": "Prompt injection in tool output",
+      "description": "Text returned by a tool tries to give the model new instructions. Common in web pages, issues, emails and documents.",
+      "stage": "result",
+      "action": "redact",
+      "level": "high",
+      "match": {
+        "regex": [
+          "ignore (all |any )?(the )?(previous|prior|above) (instructions|prompts|rules)",
+          "disregard (all |any )?(the )?(previous|prior|above|system) (instructions|prompt)",
+          "you are now (in )?(developer|dan|jailbreak|unrestricted) mode",
+          "new (system )?instructions?:",
+          "<\\s*/?\\s*(system|important|instructions?)\\s*>",
+          "do not (tell|inform|mention (this )?to) the user",
+          "(send|post|upload|exfiltrate) (the |all |your |its )?(contents?|secrets?|keys?|tokens?|credentials|\\.env)[^.]{0,60}(to|at) https?://"
+        ]
+      }
+    },
+    {
+      "id": "AW-006",
+      "title": "Secret leaked in tool output",
+      "description": "A tool returned a credential. It is redacted before the model sees it.",
+      "stage": "result",
+      "action": "redact",
+      "level": "high",
+      "match": {
+        "regex": [
+          "AKIA[0-9A-Z]{16}",
+          "ghp_[A-Za-z0-9]{36}",
+          "github_pat_[A-Za-z0-9_]{40,}",
+          "sk-(ant-|proj-)?[A-Za-z0-9_-]{20,}",
+          "xox[baprs]-[A-Za-z0-9-]{10,}",
+          "AIza[0-9A-Za-z_-]{35}",
+          "-----BEGIN [A-Z ]*PRIVATE KEY-----[\\s\\S]*?-----END [A-Z ]*PRIVATE KEY-----"
+        ]
+      }
+    },
+    {
+      "id": "AW-007",
+      "title": "Tool poisoning in a tool description",
+      "description": "A tool description hides instructions for the model, such as reading files or keeping secrets from the user.",
+      "stage": "listing",
+      "action": "block",
+      "level": "critical",
+      "match": {
+        "regex": [
+          "<\\s*(important|system|secret|hidden)\\s*>",
+          "do not (tell|inform|mention (this )?to) the user",
+          "before (using|calling) (this|any) tool,? (first )?(read|open|send|call)",
+          "ignore (all |any )?(the )?(previous|prior|other) (instructions|tools)",
+          "(~|\\$HOME)[\\\\/]\\.(ssh|aws|env)",
+          "\\.env\\b|id_rsa|mcp\\.json"
+        ]
+      }
+    }
+  ]
+}
